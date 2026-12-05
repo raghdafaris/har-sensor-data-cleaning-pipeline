@@ -1,0 +1,4 @@
+# Rendered reports are generated output, not hand-written HTML
+*.html linguist-generated=true
+# R Markdown files are R analyses
+*.Rmd linguist-language=R linguist-detectable=true
