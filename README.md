@@ -1,89 +1,28 @@
-# Getting-and-Cleaning-Data-Course-Project
+# Smartphone Sensor Data Cleaning Pipeline (UCI HAR)
 
-This repository contains R code for processing and analyzing the Human Activity Recognition (HAR) dataset provided by the UC Irvine Machine Learning Repository. The code performs the following tasks:
+An R pipeline that turns the raw UCI Human Activity Recognition (HAR) dataset into a tidy, analysis-ready table. The raw data is spread over many text files, split into training and test sets, and coded with numeric IDs. The pipeline downloads, merges, labels and summarises it in one reproducible script.
 
-1- Data Download and Extraction: Downloads the HAR dataset zip file from the provided URL, extracts its contents and organizes the data into appropriate directories.
+**Author:** [Raghda Al-Taei](https://www.linkedin.com/in/raghda-merry-al-taei-030738120)
 
-library(dplyr)
-# URL of the zip file
-url <- "https://d396qusza40orc.cloudfront.net/getdata%2Fprojectfiles%2FUCI%20HAR%20Dataset.zip"
+## Pipeline steps (`run_analysis.R`)
+1. **Extract:** download the dataset archive and unzip it.
+2. **Load:** read the feature names, activity labels, and training and test measurements with their subject IDs.
+3. **Merge:** combine the training and test sets into one dataset.
+4. **Select:** keep only the mean and standard-deviation measurements.
+5. **Label:** replace numeric activity codes with descriptive names (walking, sitting, …) and clean the variable names.
+6. **Aggregate:** produce a second tidy dataset with the average of each variable for each subject and activity.
 
-# File path where you want to save the downloaded zip file
-destfile <- "file.zip"
+## Output
+- A tidy dataset: one row per subject × activity, one column per measurement.
+- `code book.txt` describes every variable, its units and the transformations applied.
 
-# Download the zip file
-download.file(url, destfile, method = "auto")
+## How to run
+```r
+source("run_analysis.R")
+```
+The script downloads the data itself (about 60 MB). Requires R with `dplyr`.
 
-#unzip the files in the same folder  
-unzip(destfile, exdir = "Project3")
+## Why it matters
+This is a small, real-world **ETL** workflow: extract from a raw source, transform with clear and documented rules, and load into a clean, documented output, with every step reproducible from one script.
 
-2- Data Preprocessing: Reads the relevant files from the dataset, including features, activity labels, training, and test sets. It combines the datasets and assigns appropriate column names.
-
-# Read features.txt
-features <- read.table("UCI HAR Dataset/features.txt", header = FALSE, stringsAsFactors = FALSE)
-
-# Read activity_labels.txt
-activity_labels <- read.table("UCI HAR Dataset/activity_labels.txt", header = FALSE, stringsAsFactors = FALSE)
-
-# Read training set
-X_train <- read.table("train/X_train.txt", header = FALSE)
-y_train <- read.table("train/y_train.txt", header = FALSE)
-subject_train <- read.table("train/subject_train.txt", header = FALSE)
-
-# Read test set
-X_test <- read.table("test/X_test.txt", header = FALSE)
-y_test <- read.table("test/y_test.txt", header = FALSE)
-subjectTest <- read.table("test/subject_test.txt", header = FALSE)
-
-# Creating the dataset 
-sub<-bind_rows(subject_train, subjectTest)
-X <- bind_rows(X_train, X_test)
-y <- bind_rows(y_train, y_test)
-data <- cbind(X, y,sub)
-
-# Assign column names to the dataset
-colnames(data) <- features$V2
-
-data[, 562] <- as.data.frame(data[, 562])
-colnames(data)[562] <- "Activity"
-
-data[, 563] <- as.data.frame(data[, 563])
-colnames(data)[563] <- "Subject"
-
-
-3- Data Selection and Transformation: Select specific columns related to mean and standard deviation measurements. It transforms the activity column from numeric codes to descriptive labels based on provided activity labels.
-##Q2
-
-# Select only mean and std columns
-selected_columns <- grep("-*mean.*|-*std.*", names(data), value = TRUE,ignore.case=TRUE)
-last_two_columns <- tail(names(data), 2)
-desired_columns <- c(selected_columns, last_two_columns)
-selected_data <- data[, desired_columns]
-
-# Changing the column names to Standardizes variable 
-4- Variable Naming Standardization: Standardizes variable names by replacing abbreviations with full descriptions and ensuring consistency in naming conventions.
-##Q4
-names(selected_data)<-gsub("Acc", "Accelerometer", names(selected_data))
-names(selected_data)<-gsub("Gyro", "Gyroscope", names(selected_data))
-names(selected_data)<-gsub("BodyBody", "Body", names(selected_data))
-names(selected_data)<-gsub("Mag", "Magnitude", names(selected_data))
-names(selected_data)<-gsub("^t", "Time", names(selected_data))
-names(selected_data)<-gsub("^f", "Frequency", names(selected_data))
-names(selected_data)<-gsub("tBody", "TimeBody", names(selected_data))
-names(selected_data)<-gsub("-mean()", "Mean", names(selected_data), ignore.case = TRUE)
-names(selected_data)<-gsub("-std()", "STD", names(selected_data), ignore.case = TRUE)
-names(selected_data)<-gsub("-freq()", "Frequency", names(selected_data), ignore.case = TRUE)
-names(selected_data)<-gsub("angle", "Angle", names(selected_data))
-names(selected_data)<-gsub("gravity", "Gravity", names(selected_data))
-
-
-
-# Creating the final Tidy data by Grouping by activity and subject, then calculating the mean for each variable
-5- Tidy Data Creation: Aggregates the data to create a tidy dataset with the average of each variable for each activity and each subject.
-##Q5
-tidy_data <- selected_data %>%
-  group_by(Activity, Subject) %>%
-  summarise(across(everything(), mean))
-
-# Write the tidy data set to a text file
-write.table(tidy_data, "tidy_data.txt", row.names = FALSE)
+**Tools:** R · dplyr
